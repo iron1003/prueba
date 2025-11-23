@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Agregar Entradas</title>
+    <link rel="stylesheet" href="/css/principal.css">
+</head>
+<body>
+<header>
+    <img src="/img/logo_rnec.png" alt="Logo RNEC">
+    <h1>SISTEMA CONTROL DE INVENTARIO - DELEGACIÓN DEPARTAMENTAL DE BOLÍVAR</h1>
+</header>
+
+<main>
+    <section>
+        <h2>Registrar Entrada de Productos</h2>
+		<br>
+		<a href="#" onclick="navigateWithLoader('/operaciones/transacciones')" class="btn">Regresar</a>
+		<form th:action="@{/operaciones/transacciones/entradas/guardar}" method="post" autocomplete="off">
+
+            <!-- Tercero -->
+            <div class="form-group">
+				<!-- Input visible -->
+				<input type="text" id="terceroVisible" placeholder="Escriba un tercero">
+
+				<!-- Input oculto que viaja al backend -->
+				<input type="hidden" id="codigoTercero" name="codigoTercero">
+
+				<!-- Lista oculta con Thymeleaf -->
+				<ul id="listaTerceros" style="display:none;">
+				  <li th:each="t : ${terceros}" 
+				      th:attr="data-codigo=${t.codigoTercero}" 
+				      th:text="${t.codigoTercero + ' - ' + t.responsable + ' - ' + t.dependencia}">
+				  </li>
+				</ul>
+				<!-- Contenedor para sugerencias -->
+				<ul id="sugerenciasTerceros" class="sugerencias"></ul>
+            </div>
+			<br>
+
+            <!-- Número de Acta -->
+            <div class="form-group">
+                <label for="numeroActa">Número de Acta</label>
+                <input type="text" id="numeroActa" name="numeroActa" required placeholder="Ej: 001" autocomplete="off">
+            </div>
+			<br>
+
+            <!-- Fecha -->
+            <div class="form-group">
+                <label for="fecha">Fecha</label>
+                <input type="date" id="fecha" name="fecha" required>
+            </div>
+			<br>
+
+            <!-- Observaciones -->
+            <div class="form-group">
+                <label for="observaciones">Observaciones</label>
+				<br>
+                <textarea id="observaciones" name="observaciones" rows="2"></textarea>
+            </div>
+			<br>
+
+            <h3>Agregar Artículos a la Entrada</h3>
+
+			<!-- ==== TABLA DE ARTÍCULOS ==== -->
+			<table id="tablaNuevosArticulos">
+			    <thead>
+			        <tr>
+			            <th>Código / Artículo</th>
+			            <th>Serie Inicial</th>
+			            <th>Serie Final</th>
+			            <th>Cantidad</th>
+			            <th>Acción</th>
+			        </tr>
+			    </thead>
+			    <tbody>
+			        <!-- Fila plantilla (oculta) -->
+			        <tr class="fila-articulo" style="display:none">
+			            <td>
+			                <!-- Visible para el usuario -->
+			                <input type="text" data-name="codigoArticuloVisible" placeholder="Código o nombre" autocomplete="off">
+			                <!-- Oculto para BD -->
+			                <input type="hidden" data-name="codigoArticulo">
+			            </td>
+			            <td><input type="text" data-name="serieInicial" placeholder="Ej: 1" autocomplete="off"></td>
+			            <td><input type="text" data-name="serieFinal" placeholder="Ej: 10" autocomplete="off"></td>
+			            <td><input type="number" min="1" data-name="cantidad" placeholder="0" autocomplete="off"></td>
+			            <td><button type="button" class="btn-eliminar" onclick="eliminarFila(this)">Eliminar</button></td>
+			        </tr>
+			    </tbody>
+			</table>
+
+			<!-- Lista oculta Thymeleaf -->
+			<ul id="listaArticulos" style="display:none;">
+			    <li th:each="a : ${articulos}"
+			        th:attr="data-codigo=${a.codigoArticulo}"
+			        th:text="${a.codigoArticulo + ' - ' + a.descripcionArticulo + ' - ' + a.stockDisponible + ' disponibles'}">
+			    </li>
+			</ul>
+
+            <button type="button" class="btn btn-agregar" onclick="agregarFila()">+ Agregar Artículo</button>
+
+            <div style="margin-top: 20px;">
+                <button type="submit" class="btn">Guardar Entrada</button>
+            </div>
+        </form>
+    </section>
+	<div id="loader-overlay">
+	  <div class="loader-wrapper">
+	    <div class="spinner"></div>
+	    <img src="/img/logo_rnec.png" alt="Cargando..." />
+	  </div>
+	</div>
+</main>
+
+<footer>
+    <p>Registraduría Nacional del Estado Civil - Delegación Departamental de Bolívar</p>
+    <p>Avenida Pedro de Heredia, Calle 30 #18B-158 Sector Espinal, Piso 2 - Cartagena, Bolívar</p>
+    <a href="https://www.registraduria.gov.co" class="btn" target="_blank" rel="noopener noreferrer">www.registraduria.gov.co</a>
+</footer>
+
+<style>
+	/* Botón Eliminar */
+	.btn-eliminar {
+	  background-color: #e53935;      /* Rojo elegante */
+	  color: #fff;
+	  border: none;
+	  border-radius: 8px;
+	  padding: 6px 14px;
+	  font-size: 14px;
+	  font-weight: bold;
+	  cursor: pointer;
+	  transition: all 0.25s ease;
+	  display: inline-flex;
+	  align-items: center;
+	  gap: 6px;
+	}
+
+	.btn-eliminar:hover {
+	  background-color: #c62828;     /* Rojo más oscuro al pasar */
+	  transform: scale(1.05);        /* Efecto zoom */
+	  box-shadow: 0 3px 8px rgba(229, 57, 53, 0.4);
+	}
+
+	.btn-eliminar:active {
+	  transform: scale(0.95);
+	}
+
+	/* Opcional: ícono "X" con pseudo-elemento */
+	.btn-eliminar::before {
+	  content: "✖";   /* Puedes cambiar por otro símbolo o ícono */
+	  font-size: 13px;
+	}
+
+	/* Campo visible: Código / Artículo */
+	#tablaNuevosArticulos input[data-name="codigoArticuloVisible"] {
+	    width: 540px;   /* cámbialo según lo que necesites */
+	    min-width: 400px;
+	}
+
+	/* ==== AUTOCOMPLETE DE ARTÍCULOS ==== */
+	.sugerencias {
+	    position: absolute;
+	    background: #fefefe;
+	    border: 1px solid #007bff;
+	    border-radius: 8px;
+	    max-height: 180px;
+	    overflow-y: auto;
+	    width: 45%;
+	    z-index: 1000;
+	    list-style: none;
+	    margin: 4px 0 0;
+	    padding: 0;
+	    box-shadow: 0 4px 12px rgba(0,123,255,0.2);
+	    font-size: 14px;
+	}
+
+	.sugerencias li {
+	    padding: 10px;
+	    cursor: pointer;
+	    transition: background 0.2s, color 0.2s;
+	}
+
+	.sugerencias li:hover {
+	    background: #007bff;
+	    color: white;
+	}
+	
+	#tercero {
+	  width: 45%;
+	  padding: 10px 14px;
+	  border-radius: 8px;
+	  border: 1px solid #ccc;
+	  font-size: 15px;
+	}
+
+	#sugerencias {
+	  position: absolute;
+	  background: white;
+	  border: 1px solid #ddd;
+	  border-radius: 8px;
+	  margin-top: 2px;
+	  max-height: 200px;
+	  overflow-y: auto;
+	  width: 45%;
+	  list-style: none;
+	  padding: 0;
+	  display: none;
+	  z-index: 1000;
+	}
+
+	#sugerencias li {
+	  padding: 10px;
+	  cursor: pointer;
+	  transition: background 0.2s;
+	}
+
+	#sugerencias li:hover {
+	  background: #007bff;
+	  color: white;
+	}
+	
+	#terceroVisible {
+	  width: 45%;
+	  padding: 10px 14px;
+	  border-radius: 8px;
+	  border: 1px solid #ccc;
+	  font-size: 15px;
+	}
+
+	#terceroVisible:focus {
+	  border: 2px solid #1976d2; /* Borde azul */
+	  outline: none;             /* Quita la línea azul del navegador */
+	  box-shadow: none;          /* Si no quieres el glow */
+	}
+
+
+	/* === Estilo general para todos los campos (se conserva) === */
+	input[type="text"],
+	input[type="date"],
+	input[type="number"],
+	input[list],
+	textarea {
+	    width: 80%;               /* valor base */
+	    padding: 10px 14px;
+	    border: 1px solid #cfd8dc;
+	    border-radius: 8px;
+	    font-size: 14px;
+	    background: #fdfdfd;
+	    transition: all 0.25s ease;
+	}
+
+	input:hover,
+	textarea:hover {
+	    border-color: #90caf9;
+	}
+
+	input:focus,
+	textarea:focus {
+	    border-color: #1976d2;
+	    box-shadow: 0 0 6px rgba(25, 118, 210, 0.3);
+	    outline: none;
+	    background: #ffffff;
+	}
+
+	/* Textarea más elegante */
+	textarea {
+	    resize: vertical;
+	    min-height: 70px;
+	}
+
+	/* === Ajustes individuales (solo ancho/alto) === */
+	#codigoTercero {
+	    width: 50%;   /* más largo */
+	}
+
+	#numeroActa {
+	    width: 100px; /* tamaño fijo */
+	    font-weight: bold;
+	}
+
+	#fecha {
+	    width: 220px; /* ancho específico */
+	}
+
+	#observaciones {
+	    width: 50%;   /* textarea más amplio */
+	    min-height: 30px;
+	}
+	
+	/* Campo dentro de la tabla: Código / Artículo */
+	#tablaNuevosArticulos input[data-name="codigoArticulo"] {
+	    width: 300px;   /* puedes ajustar a 400px si quieres más grande */
+	    min-width: 300px;
+	}
+
+	#loader-overlay {
+	  position: fixed;
+	  top: 0;
+	  left: 0;
+	  width: 100%;
+	  height: 100%;
+	  background: rgba(255, 255, 255, 0.85);
+	  display: none; /* oculto por defecto */
+	  align-items: center;
+	  justify-content: center;
+	  z-index: 9999;
+	  backdrop-filter: blur(5px);
+	}
+
+	#loader-overlay img {
+	  width: 150px;
+	  height: auto;
+	  animation: pulse 1.2s infinite;
+	}
+
+	@keyframes pulse {
+	  0% { transform: scale(1); opacity: 1; }
+	  50% { transform: scale(1.05); opacity: 0.7; }
+	  100% { transform: scale(1); opacity: 1; }
+	}
+
+	.loader-wrapper {
+	  position: relative;
+	  display: flex;
+	  align-items: center;
+	  justify-content: center;
+	}
+
+	.spinner {
+	  position: absolute;
+	  width: 180px;
+	  height: 180px;
+	  border: 5px solid transparent;
+	  border-top: 5px solid rgb(0, 128, 192);  /* color superior */
+	  border-radius: 50%;
+	  animation: spin 1s linear infinite;
+	  z-index: 1;
+	}
+
+	#loader-overlay img {
+	  position: relative;
+	  z-index: 2;
+	}
+
+	@keyframes spin {
+	  0% { transform: rotate(0deg); }
+	  100% { transform: rotate(360deg); }
+	}
+</style>
+
+<script>
+	// === Autocomplete para Artículos (visible + hidden) ===
+	function activarAutocompleteArticulo(inputVisible, inputHidden, listaArticulos) {
+	    const sugerencias = document.createElement("ul");
+	    sugerencias.classList.add("sugerencias");
+	    sugerencias.style.display = "none";
+	    inputVisible.parentNode.appendChild(sugerencias);
+
+	    inputVisible.addEventListener("input", function () {
+	        const valor = this.value.toLowerCase();
+	        sugerencias.innerHTML = "";
+	        if (!valor) {
+	            sugerencias.style.display = "none";
+	            return;
+	        }
+
+	        const coincidencias = listaArticulos.filter(item =>
+	            item.textContent.toLowerCase().includes(valor)
+	        );
+
+	        coincidencias.forEach(item => {
+	            const li = document.createElement("li");
+	            li.textContent = item.textContent;
+	            li.dataset.codigo = item.dataset.codigo;
+	            li.addEventListener("click", function () {
+	                inputVisible.value = li.textContent;  // lo que ve el usuario
+	                inputHidden.value = li.dataset.codigo; // solo código a la BD
+	                sugerencias.style.display = "none";
+	            });
+	            sugerencias.appendChild(li);
+	        });
+
+	        sugerencias.style.display = coincidencias.length ? "block" : "none";
+	    });
+
+	    inputVisible.addEventListener("blur", () => {
+	        setTimeout(() => (sugerencias.style.display = "none"), 200);
+	    });
+	}
+	
+	
+	
+	//
+
+		const inputVisible = document.getElementById("terceroVisible");
+		const inputCodigo = document.getElementById("codigoTercero");
+		const lista = document.querySelectorAll("#listaTerceros li");
+		const sugerencias = document.getElementById("sugerenciasTerceros");
+
+		inputVisible.addEventListener("input", function() {
+		    const filtro = this.value.toLowerCase();
+		    sugerencias.innerHTML = "";
+		    
+		    if (!filtro) {
+		        sugerencias.style.display = "none";
+		        return;
+		    }
+
+		    lista.forEach(item => {
+		        if (item.textContent.toLowerCase().includes(filtro)) {
+		            const li = document.createElement("li");
+		            li.textContent = item.textContent;
+		            li.dataset.codigo = item.dataset.codigo; // Guardar código real
+		            li.addEventListener("click", () => {
+		                inputVisible.value = li.textContent;  // Lo que ve el usuario
+		                inputCodigo.value = li.dataset.codigo; // Solo código para BD
+		                sugerencias.style.display = "none";
+		            });
+		            sugerencias.appendChild(li);
+		        }
+		    });
+
+		    sugerencias.style.display = sugerencias.children.length ? "block" : "none";
+		});
+
+		// === Agregar fila por defecto al entrar a la página ===
+		document.addEventListener("DOMContentLoaded", function () {
+		    agregarFila();
+		});
+
+		// === Agregar una nueva fila ===
+		function agregarFila() {
+		    const tbody = document.getElementById("tablaNuevosArticulos").querySelector("tbody");
+		    const plantilla = tbody.querySelector(".fila-articulo");
+		    const nueva = plantilla.cloneNode(true);
+		    nueva.style.display = "";
+
+		    nueva.querySelectorAll("input").forEach(input => {
+		        input.name = input.dataset.name + "[]";
+		        input.value = "";
+		    });
+
+		    tbody.appendChild(nueva);
+
+		    // recolectar lista de artículos Thymeleaf
+		    const listaArticulos = Array.from(document.querySelectorAll("#listaArticulos li"));
+
+		    // inputs de la fila nueva
+		    const inputVisible = nueva.querySelector("input[data-name='codigoArticuloVisible']");
+		    const inputHidden  = nueva.querySelector("input[data-name='codigoArticulo']");
+
+		    if (inputVisible && inputHidden) {
+		        activarAutocompleteArticulo(inputVisible, inputHidden, listaArticulos);
+		    }
+		}
+
+		// === Eliminar fila ===
+		function eliminarFila(boton) {
+		    const fila = boton.closest("tr");
+		    fila.remove();
+		}
+	function hideLoader() {
+	  const loader = document.getElementById('loader-overlay');
+	  if (loader) loader.style.display = 'none';
+	}
+
+	// Oculta el loader tanto en carga normal como al volver con "Atrás"
+	window.addEventListener('load', hideLoader);
+	window.addEventListener('pageshow', hideLoader);
+
+	// Opcional: función para mostrar el loader antes de ir a otra vista
+	function navigateWithLoader(url) {
+	  const loader = document.getElementById('loader-overlay');
+	  if (loader) loader.style.display = 'flex';
+	  setTimeout(() => {
+	    window.location.href = url;
+	  }, 1000);
+	}
+</script>
+
+</body>
+</html>

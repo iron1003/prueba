@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Consulta de Entradas</title>
+    <link rel="stylesheet" href="/css/principal.css">
+</head>
+<body>
+<header>
+    <img src="/img/logo_rnec.png" alt="Logo RNEC">
+    <h1>SISTEMA CONTROL DE INVENTARIO - DELEGACIÓN DEPARTAMENTAL DE BOLÍVAR</h1>
+</header>
+
+<main>
+    <section>
+        <a href="#" onclick="navigateWithLoader('/consultas/transacciones')" class="btn">Regresar</a>
+        <h3>Entradas Registradas</h3>
+        <form th:action="@{/consultas/transacciones/entradas}" method="get" class="form-filtros" autocomplete="off">
+            <div class="filtros-grid">
+                <input type="text" name="numeroActa" placeholder="N° Acta">
+                <input type="date" name="fecha">
+
+                <!-- Tercero autocomplete -->
+                <div style="position: relative;">
+                    <input type="text" id="terceroVisible" class="autocomplete-input" placeholder="Tercero">
+                    <input type="hidden" id="terceroCodigo" name="tercero">
+                    <ul id="sugerenciasTercero" class="autocomplete-suggestions"></ul>
+                    <ul id="listaTerceros" style="display:none;">
+                        <li th:each="t : ${terceros}" th:text="${t.responsable}"
+                            th:attr="data-codigo=${t.codigoTercero}"></li>
+                    </ul>
+                </div>
+
+                <!-- Artículo autocomplete -->
+                <div style="position: relative;">
+                    <input type="text" id="articuloVisible" class="autocomplete-input" placeholder="Artículo">
+                    <input type="hidden" id="articuloCodigo" name="articulo">
+                    <ul id="sugerenciasArticulo" class="autocomplete-suggestions"></ul>
+                    <ul id="listaArticulos" style="display:none;">
+                        <li th:each="a : ${articulos}" th:text="${a.descripcionArticulo}"
+                            th:attr="data-codigo=${a.codigoArticulo}"></li>
+                    </ul>
+                </div>
+
+                <!--input type="number" name="cantidad" placeholder="Cantidad"-->
+            </div>
+
+            <div class="filtros-acciones">
+                <button type="submit" class="btn">🔍 Buscar</button>
+                <a href="/consultas/transacciones/entradas" class="btn">✖ Limpiar Filtros</a>
+            </div>
+        </form>
+
+        <div class="tabla-container">
+            <table class="tabla-2">
+                <thead>
+                    <tr>
+                        <th>N° Acta</th>
+                        <th>Fecha</th>
+                        <th>Tercero</th>
+                        <th>Artículo</th>
+                        <th>Cantidad</th>
+                        <th>Observación</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="e : ${entradasGuardadas}">
+                        <td th:text="${e.numeroActa}"></td>
+                        <td th:text="${e.fecha}"></td>
+                        <td th:text="${e.tercero != null ? e.tercero.responsable : '---'}"></td>
+                        <td th:text="${e.articulo != null ? e.articulo.descripcionArticulo : '---'}"></td>
+                        <td th:text="${e.cantidad}"></td>
+                        <td th:text="${e.observacion}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <br><br>
+    </section>
+
+    <div id="loader-overlay">
+        <div class="loader-wrapper">
+            <div class="spinner"></div>
+            <img src="/img/logo_rnec.png" alt="Cargando..." />
+        </div>
+    </div>
+</main>
+
+<footer>
+    <p>Registraduría Nacional del Estado Civil - Delegación Departamental de Bolívar</p>
+    <p>Avenida Pedro de Heredia, Calle 30 #18B-158 Sector Espinal, Piso 2 - Cartagena, Bolívar</p>
+    <a href="https://www.registraduria.gov.co" class="btn" target="_blank" rel="noopener noreferrer">www.registraduria.gov.co</a>
+</footer>
+
+<style>
+	
+
+	/* ==== AUTOCOMPLETE GENERAL ==== */
+	.autocomplete-input {
+	    width: 85%;
+	    padding: 10px 14px;
+	    border-radius: 8px;
+	    border: 1px solid #ccc;
+	    font-size: 15px;
+	    transition: border 0.2s, box-shadow 0.2s;
+	}
+
+	.autocomplete-input:focus {
+	    border: 2px solid #1976d2; /* borde azul al enfocar */
+	    outline: none;
+	    box-shadow: 0 0 6px rgba(25, 118, 210, 0.3);
+	}
+
+	/* Contenedor de sugerencias */
+	.autocomplete-suggestions {
+	    position: absolute;
+	    background: #fff;
+	    border: 1px solid #007bff;
+	    border-radius: 8px;
+	    max-height: 180px;
+	    overflow-y: auto;
+	    width: 100%;
+	    z-index: 1000;
+	    list-style: none;
+	    margin: 4px 0 0;
+	    padding: 0;
+	    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.2);
+	    font-size: 14px;
+	}
+
+	/* Elementos de la lista */
+	.autocomplete-suggestions li {
+	    padding: 10px;
+	    cursor: pointer;
+	    transition: background 0.2s, color 0.2s;
+	}
+
+	.autocomplete-suggestions li:hover {
+	    background: #007bff;
+	    color: white;
+	}
+/* Formulario de filtros */
+.form-filtros {
+    margin: 1.5rem 0;
+    padding: 1rem 1.5rem;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.filtros-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.form-filtros input {
+    padding: 0.7rem 1rem;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    transition: all 0.3s ease;
+}
+
+.form-filtros input:focus {
+    border-color: rgb(0, 128, 192);
+    box-shadow: 0 0 8px rgba(0, 128, 192, 0.3);
+    outline: none;
+}
+
+.filtros-acciones {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.filtros-acciones .btn {
+    min-width: 150px;
+    text-align: center;
+}
+
+/* Tabla */
+.tabla-container {
+    overflow-x: auto;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.tabla-2 {
+    width: 100%;
+    border-collapse: collapse;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.tabla-2 thead {
+    background: linear-gradient(90deg, #006699, #0099cc);
+    color: white;
+    font-weight: bold;
+}
+
+.tabla-2 th,
+.tabla-2 td {
+    padding: 12px 15px;
+    text-align: center;
+}
+
+.tabla-2 tbody tr:nth-child(even) {
+    background-color: #f5faff;
+}
+
+.tabla-2 tbody tr:hover {
+    background-color: #e1f3fa;
+    transition: 0.3s;
+}
+
+/* Loader */
+#loader-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.85);
+    display: none; /* oculto por defecto */
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    backdrop-filter: blur(5px);
+}
+
+#loader-overlay img {
+    width: 150px;
+    animation: pulse 1.2s infinite;
+}
+
+.loader-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.spinner {
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    border: 5px solid transparent;
+    border-top: 5px solid rgb(0, 128, 192);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    z-index: 1;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+    0%   { transform: scale(1); opacity: 1; }
+    50%  { transform: scale(1.05); opacity: 0.7; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* Autocomplete */
+.sugerencias {
+    position: absolute;
+    background: #fff;
+    border: 1px solid #ccc;
+    max-height: 150px;
+    overflow-y: auto;
+    width: calc(100% - 2rem);
+    z-index: 1000;
+}
+
+.sugerencias li {
+    padding: 6px 10px;
+    cursor: pointer;
+}
+
+.sugerencias li:hover {
+    background: #e1f3fa;
+}
+</style>
+
+
+
+<script>
+	
+	function activarAutocomplete(inputVisibleId, inputHiddenId, listaId, sugerenciasId) {
+	    const inputVisible = document.getElementById(inputVisibleId);
+	    const inputHidden = document.getElementById(inputHiddenId);
+	    const lista = Array.from(document.querySelectorAll(`#${listaId} li`));
+	    const sugerencias = document.getElementById(sugerenciasId);
+
+	    inputVisible.addEventListener("input", () => {
+	        const valor = inputVisible.value.toLowerCase();
+	        sugerencias.innerHTML = "";
+
+	        if (!valor) { sugerencias.style.display = "none"; return; }
+
+	        lista.filter(li => li.textContent.toLowerCase().includes(valor))
+	            .forEach(li => {
+	                const item = document.createElement("li");
+	                item.textContent = li.textContent;
+	                item.dataset.codigo = li.dataset.codigo;
+	                item.addEventListener("click", () => {
+	                    inputVisible.value = item.textContent;
+	                    inputHidden.value = item.dataset.codigo;
+	                    sugerencias.style.display = "none";
+	                });
+	                sugerencias.appendChild(item);
+	            });
+
+	        sugerencias.style.display = sugerencias.children.length ? "block" : "none";
+	    });
+
+	    inputVisible.addEventListener("blur", () => {
+	        setTimeout(() => { sugerencias.style.display = "none"; }, 200);
+	    });
+	}
+
+	// Activar autocompletes al cargar
+	document.addEventListener("DOMContentLoaded", () => {
+	    activarAutocomplete("terceroVisible", "terceroCodigo", "listaTerceros", "sugerenciasTercero");
+	    activarAutocomplete("articuloVisible", "articuloCodigo", "listaArticulos", "sugerenciasArticulo");
+	});
+	
+	function hideLoader() {
+	  const loader = document.getElementById('loader-overlay');
+	  if (loader) loader.style.display = 'none';
+	}
+
+	// Oculta el loader tanto en carga normal como al volver con "Atrás"
+	window.addEventListener('load', hideLoader);
+	window.addEventListener('pageshow', hideLoader);
+
+	// Opcional: función para mostrar el loader antes de ir a otra vista
+	function navigateWithLoader(url) {
+	  const loader = document.getElementById('loader-overlay');
+	  if (loader) loader.style.display = 'flex';
+	  setTimeout(() => {
+	    window.location.href = url;
+	  }, 1000);
+	}
+</script>
+
+</body>
+</html>
